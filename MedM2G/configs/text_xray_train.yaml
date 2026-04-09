@@ -1,0 +1,68 @@
+# MedM2G 文本–X 线子任务：多阶段训练（顺序可改）
+# 运行: python -m medm2g.training.phase_trainer --config configs/text_xray_train.yaml --smoke_steps 1
+
+training:
+  device: cpu
+  seed: 42
+  num_diffusion_steps: 1000
+  batch_size: 2
+
+model:
+  align_dim: 256
+  modality_embed_dim: 512
+  cross_attention_dim: 768
+  text_feat_dim: 768
+  text_latent_channels: 768
+  num_f_b_tokens: 4
+  v_cross_seq_len: 8
+  xray_channels: 1
+  use_dummy_vae: true
+  infonce_tau: 0.07
+  lambda_vr_offdiag: 0.005
+
+# phases 顺序可任意调整；也可重复 align / vi 实现「交替」
+phases:
+  - name: align
+    epochs: 1
+    lr: 1.0e-4
+    weight_decay: 0.0
+    trainable:
+      - c_text
+      - c_xray
+    strict_assert_trainable: true
+    assert_trainable_contains:
+      - "c_text."
+      - "c_xray."
+
+  - name: vi
+    epochs: 1
+    lr: 1.0e-4
+    trainable:
+      - c_xray
+    strict_assert_trainable: true
+    assert_trainable_contains:
+      - "c_xray."
+
+  - name: ldm_image_fit
+    epochs: 1
+    lr: 2.0e-5
+    trainable:
+      - image_unet
+      - modality_proj
+    strict_assert_trainable: true
+    assert_trainable_contains:
+      - "image_unet."
+      - "modality_proj."
+
+  - name: cross_text_to_xray
+    epochs: 1
+    lr: 1.0e-5
+    trainable:
+      - v_cross
+      - f_B
+      - image_unet_cross_attn
+    strict_assert_trainable: true
+    assert_trainable_contains:
+      - "v_cross."
+      - "f_B"
+      - ".attn2."

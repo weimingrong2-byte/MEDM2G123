@@ -1,0 +1,6 @@
+# MEDM2G UNet：核心仅需 PyTorch 1.13+
+torch>=1.13.0
+PyYAML>=5.4
+
+# 可选：若使用 medm2g.optional_clip_encoder 中的 CLIP 文本编码
+# transformers>=4.30.0
